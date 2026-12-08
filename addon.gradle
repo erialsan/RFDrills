@@ -1,4 +1,4 @@
-ext.modVersion = "1.7.4"
+ext.modVersion = "1.7.5"
 version = ext.modVersion
 
 sourceSets.main.java.srcDir("src/api")
