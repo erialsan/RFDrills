@@ -8,6 +8,7 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import cofh.api.energy.IEnergyContainerItem;
 import goldenapple.rfdrills.item.IEnergyTool;
+import goldenapple.rfdrills.item.ItemEnergyTool;
 
 public class ShapedUpgradeRecipe extends ShapedOreRecipe {
 
@@ -29,16 +30,22 @@ public class ShapedUpgradeRecipe extends ShapedOreRecipe {
         IEnergyTool energyTool = (IEnergyTool) getRecipeOutput().getItem();
 
         int energy = 0;
+        boolean silent = false;
 
         for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
-            if (inventory.getStackInSlot(slot) != null) {
-                ItemStack stack = inventory.getStackInSlot(slot);
-                if (stack.getItem() instanceof IEnergyContainerItem)
-                    energy += ((IEnergyContainerItem) stack.getItem()).getEnergyStored(stack);
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack == null) continue;
+
+            if (stack.getItem() instanceof IEnergyContainerItem) {
+                energy += ((IEnergyContainerItem) stack.getItem()).getEnergyStored(stack);
+            }
+            if (stack.getItem() instanceof IEnergyTool && ItemEnergyTool.isSilent(stack)) {
+                silent = true;
             }
         }
 
-        return energyTool.setEnergy(getRecipeOutput().copy(), energy)
-            .copy();
+        ItemStack result = energyTool.setEnergy(getRecipeOutput().copy(), energy);
+        if (silent) ItemEnergyTool.setSilent(result, true);
+        return result;
     }
 }

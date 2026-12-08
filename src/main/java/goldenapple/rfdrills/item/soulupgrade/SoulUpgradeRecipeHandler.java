@@ -9,15 +9,15 @@ public class SoulUpgradeRecipeHandler {
 
     @SubscribeEvent
     public void onAnvilRepair(AnvilUpdateEvent event) {
-        if (event.left.getItem() == ModItems.soulCrusher) {
-            for (AbstractSoulUpgrade upgrade : SoulUpgrades.registry) {
-                int currentLevel = SoulUpgradeHelper.getUpgradeLevel(event.left, upgrade);
+        if (event.left == null || event.right == null || event.left.getItem() != ModItems.soulCrusher) return;
 
-                if (upgrade.isUpgradeAvailable(event.left) && upgrade.isRecipeValid(currentLevel + 1, event.right)) {
-                    event.output = SoulUpgradeHelper.applyUpgrade(event.left, upgrade, (byte) (currentLevel + 1));
-                    event.materialCost = upgrade.getItemCost(currentLevel + 1);
-                    event.cost = upgrade.getLevelCost(currentLevel + 1);
-                }
+        for (SoulUpgrade upgrade : SoulUpgrade.values()) {
+            int nextLevel = upgrade.getLevel(event.left) + 1;
+            if (upgrade.isAvailableFor(event.left) && upgrade.matchesIngredient(nextLevel, event.right)) {
+                event.output = upgrade.apply(event.left, nextLevel);
+                event.materialCost = upgrade.getItemCost(nextLevel);
+                event.cost = upgrade.getXpCost(nextLevel);
+                return;
             }
         }
     }

@@ -11,7 +11,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
-import goldenapple.rfdrills.item.*;
+import goldenapple.rfdrills.item.IEnergyTool;
 import goldenapple.rfdrills.reference.Reference;
 import goldenapple.rfdrills.util.StringHelper;
 import goldenapple.rfdrills.util.ToolHelper;
@@ -22,17 +22,9 @@ import mcp.mobius.waila.api.IWailaRegistrar;
 
 public class WailaCompat implements IWailaDataProvider {
 
-    // Singleton
-    private static WailaCompat instance;
+    private static final WailaCompat INSTANCE = new WailaCompat();
 
     private WailaCompat() {}
-
-    public static WailaCompat getInstance() {
-        if (instance == null) {
-            instance = new WailaCompat();
-        }
-        return instance;
-    }
 
     @Override
     public ItemStack getWailaStack(IWailaDataAccessor accessor, IWailaConfigHandler config) {
@@ -48,42 +40,34 @@ public class WailaCompat implements IWailaDataProvider {
     @Override
     public List<String> getWailaBody(ItemStack stack, List<String> tooltip, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
+        ItemStack equipStack = accessor.getPlayer()
+            .getCurrentEquippedItem();
+        if (equipStack == null || !(equipStack.getItem() instanceof IEnergyTool)) return tooltip;
+
+        IEnergyTool energyTool = (IEnergyTool) equipStack.getItem();
         Block block = accessor.getBlock();
         MovingObjectPosition pos = accessor.getPosition();
         int meta = accessor.getMetadata();
 
-        if (accessor.getPlayer()
-            .getCurrentEquippedItem() == null
-            || !(accessor.getPlayer()
-                .getCurrentEquippedItem()
-                .getItem() instanceof IEnergyTool))
-            return tooltip;
-
-        ItemStack equipStack = accessor.getPlayer()
-            .getCurrentEquippedItem();
-        IEnergyTool energyTool = (IEnergyTool) equipStack.getItem();
-
-        // for disguised blocks
-        if (stack.getItem() instanceof ItemBlock) {
+        // For disguised blocks
+        boolean disguised = stack != null && stack.getItem() instanceof ItemBlock;
+        if (disguised) {
             block = Block.getBlockFromItem(stack.getItem());
             meta = stack.getItemDamage();
         }
 
-        if (equipStack.getItem() instanceof IEnergyTool) {
-            if (config.getConfig("rfdrills.waila_rf")) {
-                boolean harvest = ToolHelper.isToolEffective(equipStack, block, meta)
-                    || block.getBlockHardness(accessor.getWorld(), pos.blockX, pos.blockY, pos.blockZ) == 0;
-                tooltip.add(
-                    StringHelper.writeEnergyPerBlockInfo(energyTool.getEnergyPerUse(equipStack, block, meta), harvest));
+        if (config.getConfig("rfdrills.waila_rf")) {
+            float hardness = accessor.getBlock()
+                .getBlockHardness(accessor.getWorld(), pos.blockX, pos.blockY, pos.blockZ);
+            boolean harvest = hardness >= 0 && (ToolHelper.isToolEffective(equipStack, block, meta) || hardness == 0);
+            tooltip.add(
+                StringHelper.writeEnergyPerBlockInfo(energyTool.getEnergyPerUse(equipStack, block, meta), harvest));
+        }
 
-            }
-            if (config.getConfig("rfdrills.waila_mode") && (accessor.getPlayer()
-                .isSneaking() || !(config.getConfig("rfdrills.waila_mode.sneakingonly")))) {
-                if (!energyTool.writeModeInfo(equipStack)
-                    .isEmpty()) {
-                    tooltip.add(energyTool.writeModeInfo(equipStack));
-                }
-            }
+        if (config.getConfig("rfdrills.waila_mode") && (accessor.getPlayer()
+            .isSneaking() || !config.getConfig("rfdrills.waila_mode.sneakingonly"))) {
+            String modeInfo = energyTool.writeModeInfo(equipStack);
+            if (!modeInfo.isEmpty()) tooltip.add(modeInfo);
         }
 
         return tooltip;
@@ -109,6 +93,6 @@ public class WailaCompat implements IWailaDataProvider {
             "rfdrills.waila_mode.sneakingonly",
             "option.rfdrills.waila_mode.sneakingonly");
 
-        registrar.registerBodyProvider(getInstance(), Block.class);
+        registrar.registerBodyProvider(INSTANCE, Block.class);
     }
 }

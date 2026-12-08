@@ -1,52 +1,47 @@
 package goldenapple.rfdrills.client;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
-import goldenapple.rfdrills.config.ConfigHandler;
 import goldenapple.rfdrills.item.IEnergyTool;
 
-public class PlayerRenderHandler {
+public final class PlayerRenderHandler {
 
-    @SubscribeEvent
-    public void onPlayerRender(RenderPlayerEvent.Pre event) { // handles 3rd person rendering
-        if (ConfigHandler.animationType == 1) {
-            if (event.entityPlayer == null || event.entityPlayer.getCurrentEquippedItem() == null) return;
-            ItemStack equippedStack = event.entityPlayer.getCurrentEquippedItem();
+    private PlayerRenderHandler() {}
 
-            if (equippedStack.getItem() instanceof IEnergyTool && equippedStack.getItem()
-                .getItemUseAction(equippedStack) == EnumAction.bow) {
-                if (event.entityPlayer.isSwingInProgress) {
-                    event.renderer.modelArmor.aimedBow = true;
-                    event.renderer.modelArmorChestplate.aimedBow = true;
-                    event.renderer.modelBipedMain.aimedBow = true;
-                }
+    private static boolean isSwingingBowTool(EntityPlayer player) {
+        if (player == null || !player.isSwingInProgress) return false;
+        ItemStack equipped = player.getCurrentEquippedItem();
+        return equipped != null && equipped.getItem() instanceof IEnergyTool
+            && equipped.getItem()
+                .getItemUseAction(equipped) == EnumAction.bow;
+    }
+
+    public static class ThirdPerson {
+
+        @SubscribeEvent
+        public void onPlayerRender(RenderPlayerEvent.Pre event) {
+            if (isSwingingBowTool(event.entityPlayer)) {
+                event.renderer.modelArmor.aimedBow = true;
+                event.renderer.modelArmorChestplate.aimedBow = true;
+                event.renderer.modelBipedMain.aimedBow = true;
             }
         }
     }
 
-    @SubscribeEvent
-    public void onClientTick(TickEvent.PlayerTickEvent event) { // handles both 1st and 3rd person rendering, but in a
-                                                                // cheatier way
-        if (ConfigHandler.animationType == 2 && event.phase == TickEvent.Phase.END) {
-            if (event.side.isServer() || event.player == null || event.player.getCurrentEquippedItem() == null) return;
-            ItemStack equippedStack = event.player.getCurrentEquippedItem();
+    public static class FirstAndThirdPerson {
 
-            if (equippedStack.getItem() instanceof IEnergyTool && equippedStack.getItem()
-                .getItemUseAction(equippedStack) == EnumAction.bow) {
-                if (event.player.isSwingInProgress) {
-                    event.player.setItemInUse(equippedStack, event.player.ticksExisted); // a bit of a hack here. I need
-                                                                                         // a variable that would
-                                                                                         // increase every tick,
-                                                                                         // otherwise the "bow shaking"
-                                                                                         // effect won't happen.
-                                                                                         // player.ticksExisted works
-                                                                                         // for that.
-                    event.player.swingProgress = 0; // disable the normal mining swing animation
-                }
+        @SubscribeEvent
+        public void onClientTick(TickEvent.PlayerTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || event.side.isServer()) return;
+            if (isSwingingBowTool(event.player)) {
+                // ticksExisted increases every tick to keep the bow shaking animation active.
+                event.player.setItemInUse(event.player.getCurrentEquippedItem(), event.player.ticksExisted);
+                event.player.swingProgress = 0;
             }
         }
     }

@@ -7,24 +7,26 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
 import cofh.lib.util.helpers.StringHelper;
-import goldenapple.rfdrills.util.MiscUtil;
+import goldenapple.rfdrills.RFDrills;
 
 public class ItemReplacement extends ItemMultiMetadata {
 
-    private String modName;
+    private final String modName;
 
-    public ItemReplacement(String[] names, String defaultName, String modName) {
-        super(names, defaultName);
+    public ItemReplacement(String defaultName, String modName, SubItemSpec... specs) {
+        super(defaultName, specs);
         this.modName = modName;
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    public void addInformation(ItemStack itemStack, EntityPlayer player, List list, boolean iHaveNoIdea) {
-        if (MiscUtil.isShiftPressed()) {
+    public void addInformation(ItemStack itemStack, EntityPlayer player, List list, boolean advanced) {
+        if (RFDrills.proxy.isShiftKeyDown()) {
             list.add(StatCollector.translateToLocalFormatted("rfdrills.replacement.tooltip1", modName));
             list.add(StatCollector.translateToLocal("rfdrills.replacement.tooltip2"));
             list.add(StatCollector.translateToLocal("rfdrills.replacement.tooltip3"));
-        } else list.add(StringHelper.shiftForDetails());
+        } else {
+            list.add(StringHelper.shiftForDetails());
+        }
     }
 }

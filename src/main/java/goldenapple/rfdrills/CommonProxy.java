@@ -7,4 +7,12 @@ public class CommonProxy {
     public void init() {}
 
     public void postInit() {}
+
+    public boolean isShiftKeyDown() {
+        return false;
+    }
+
+    public String getEmpowerKeyName() {
+        return "";
+    }
 }

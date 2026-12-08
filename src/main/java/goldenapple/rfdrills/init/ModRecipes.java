@@ -10,17 +10,15 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 import cofh.api.modhelpers.ThermalExpansionHelper;
 import cofh.lib.util.helpers.ItemHelper;
 import cpw.mods.fml.common.registry.GameRegistry;
-import goldenapple.rfdrills.RFDrills;
+import goldenapple.rfdrills.compat.ModIntegrations;
 import goldenapple.rfdrills.compat.enderio.EnderIOCompat;
-import goldenapple.rfdrills.compat.simplyjetpacks.SimplyJetpacksCompat;
-import goldenapple.rfdrills.config.ConfigHandler;
 import goldenapple.rfdrills.crafting.ShapedUpgradeRecipe;
-import goldenapple.rfdrills.crafting.ShapelessMuffleRecipe;
-import goldenapple.rfdrills.crafting.ShapelessUnmuffleRecipe;
-import goldenapple.rfdrills.reference.Metadata;
+import goldenapple.rfdrills.crafting.ToolMuffleRecipe;
+import goldenapple.rfdrills.init.ModItems.EIOComponent;
+import goldenapple.rfdrills.init.ModItems.RArsReplacement;
+import goldenapple.rfdrills.init.ModItems.TEComponent;
 import goldenapple.rfdrills.reference.Reference;
 import goldenapple.rfdrills.util.LogHelper;
-import goldenapple.rfdrills.util.OreHelper;
 
 public class ModRecipes {
 
@@ -32,33 +30,33 @@ public class ModRecipes {
             "after:minecraft:shaped before:minecraft:shapeless");
         RecipeSorter.register(
             Reference.MOD_ID + ":muffle",
-            ShapelessMuffleRecipe.class,
-            RecipeSorter.Category.SHAPELESS,
-            "after:minecraft:shapeless");
-        RecipeSorter.register(
-            Reference.MOD_ID + ":unmuffle",
-            ShapelessUnmuffleRecipe.class,
+            ToolMuffleRecipe.class,
             RecipeSorter.Category.SHAPELESS,
             "after:minecraft:shapeless");
 
-        if (RFDrills.isTELoaded && ConfigHandler.integrateTE) initTE();
-        if (RFDrills.isEIOLoaded && ConfigHandler.integrateEIO) initEIO();
-        if ((RFDrills.isRArsLoaded || SimplyJetpacksCompat.integratesTE()) && ConfigHandler.integrateRArs) initRArs();
+        if (ModIntegrations.isAnyCoreModActive()) {
+            GameRegistry.addRecipe(ToolMuffleRecipe.muffle());
+            GameRegistry.addRecipe(ToolMuffleRecipe.unmuffle());
+        }
+
+        if (ModIntegrations.isTEActive()) initTE();
+        if (ModIntegrations.isEIOActive()) initEIO();
+        if (ModIntegrations.isRArsActive()) initRArs();
     }
 
     private static void initTE() {
-        ItemStack motorLeadstone = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_LEASDSTONE);
-        ItemStack motorHardened = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_HARDENED);
-        ItemStack motorRedstoneFrame = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_REDSTONE_FRAME);
-        ItemStack motorRedstone = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_REDSTONE);
-        ItemStack motorResonantFrame = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_RESONANT_FRAME);
-        ItemStack motorResonant = new ItemStack(ModItems.componentTE, 1, Metadata.MOTOR_RESONANT);
+        ItemStack motorLeadstone = TEComponent.MOTOR_LEADSTONE.stack();
+        ItemStack motorHardened = TEComponent.MOTOR_HARDENED.stack();
+        ItemStack motorRedstoneFrame = TEComponent.MOTOR_REDSTONE_FRAME.stack();
+        ItemStack motorRedstone = TEComponent.MOTOR_REDSTONE.stack();
+        ItemStack motorResonantFrame = TEComponent.MOTOR_RESONANT_FRAME.stack();
+        ItemStack motorResonant = TEComponent.MOTOR_RESONANT.stack();
 
-        ItemStack receptionCoil = new ItemStack(GameRegistry.findItem("ThermalExpansion", "material"), 1, 1);
-        ItemStack capacitorLeadstone = new ItemStack(GameRegistry.findItem("ThermalExpansion", "capacitor"), 1, 2);
-        ItemStack capacitorHardened = new ItemStack(GameRegistry.findItem("ThermalExpansion", "capacitor"), 1, 3);
-        ItemStack capacitorRedstone = new ItemStack(GameRegistry.findItem("ThermalExpansion", "capacitor"), 1, 4);
-        ItemStack capacitorResonant = new ItemStack(GameRegistry.findItem("ThermalExpansion", "capacitor"), 1, 5);
+        ItemStack receptionCoil = ModIntegrations.findExternalStack("ThermalExpansion", "material", 1);
+        ItemStack capacitorLeadstone = ModIntegrations.findExternalStack("ThermalExpansion", "capacitor", 2);
+        ItemStack capacitorHardened = ModIntegrations.findExternalStack("ThermalExpansion", "capacitor", 3);
+        ItemStack capacitorRedstone = ModIntegrations.findExternalStack("ThermalExpansion", "capacitor", 4);
+        ItemStack capacitorResonant = ModIntegrations.findExternalStack("ThermalExpansion", "capacitor", 5);
 
         // Leadstone motor
         GameRegistry.addRecipe(
@@ -96,7 +94,7 @@ public class ModRecipes {
                 'C',
                 receptionCoil));
 
-        // Redstone motor frame
+        // Redstone motor frame & fill
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 motorRedstoneFrame,
@@ -113,8 +111,6 @@ public class ModRecipes {
                 new ItemStack(Blocks.piston),
                 'C',
                 receptionCoil));
-
-        // Redstone motor
         ThermalExpansionHelper.addTransposerFill(
             16000,
             motorRedstoneFrame,
@@ -122,7 +118,7 @@ public class ModRecipes {
             FluidRegistry.getFluidStack("redstone", 4000),
             false);
 
-        // Resonant motor frame
+        // Resonant motor frame & fill
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 motorResonantFrame,
@@ -139,8 +135,6 @@ public class ModRecipes {
                 new ItemStack(Blocks.piston),
                 'C',
                 receptionCoil));
-
-        // Resonant motor
         ThermalExpansionHelper.addTransposerFill(
             16000,
             motorResonantFrame,
@@ -148,7 +142,7 @@ public class ModRecipes {
             FluidRegistry.getFluidStack("cryotheum", 4000),
             false);
 
-        // Leadstone drill
+        // Leadstone drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.leadstoneDrill,
@@ -163,10 +157,6 @@ public class ModRecipes {
                 capacitorLeadstone,
                 'M',
                 motorLeadstone));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.leadstoneDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.leadstoneDrill));
-
-        // Leadstone chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.leadstoneChainsaw,
@@ -181,10 +171,8 @@ public class ModRecipes {
                 capacitorLeadstone,
                 'M',
                 motorLeadstone).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.leadstoneChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.leadstoneChainsaw));
 
-        // Hardened drill
+        // Hardened drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.hardenedDrill,
@@ -201,10 +189,6 @@ public class ModRecipes {
                 motorHardened,
                 'D',
                 new ItemStack(ModItems.leadstoneDrill)));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.hardenedDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.hardenedDrill));
-
-        // Hardened chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.hardenedChainsaw,
@@ -221,10 +205,8 @@ public class ModRecipes {
                 motorHardened,
                 'S',
                 new ItemStack(ModItems.leadstoneChainsaw)).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.hardenedChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.hardenedChainsaw));
 
-        // Redstone drill
+        // Redstone drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.redstoneDrill,
@@ -241,10 +223,6 @@ public class ModRecipes {
                 motorRedstone,
                 'D',
                 new ItemStack(ModItems.hardenedDrill)));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.redstoneDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.redstoneDrill));
-
-        // Redstone chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.redstoneChainsaw,
@@ -261,10 +239,8 @@ public class ModRecipes {
                 motorRedstone,
                 'S',
                 new ItemStack(ModItems.hardenedChainsaw)).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.redstoneChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.redstoneChainsaw));
 
-        // Resonant drill
+        // Resonant drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.resonantDrill,
@@ -281,10 +257,6 @@ public class ModRecipes {
                 motorResonant,
                 'D',
                 new ItemStack(ModItems.redstoneDrill)));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.resonantDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.resonantDrill));
-
-        // Resonant chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.resonantChainsaw,
@@ -301,8 +273,6 @@ public class ModRecipes {
                 motorResonant,
                 'S',
                 new ItemStack(ModItems.redstoneChainsaw)).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.resonantChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.resonantChainsaw));
 
         // Flux hoe
         GameRegistry.addRecipe(
@@ -320,23 +290,23 @@ public class ModRecipes {
     }
 
     private static void initEIO() {
-        ItemStack motorBasic = new ItemStack(ModItems.componentEIO, 1, Metadata.MOTOR_BASIC);
-        ItemStack motorAdvanced = new ItemStack(ModItems.componentEIO, 1, Metadata.MOTOR_ADVANCED);
-        ItemStack machineChassis = new ItemStack(GameRegistry.findItem("EnderIO", "itemMachinePart"), 1, 0);
-        ItemStack pulsatingCrystal = new ItemStack(GameRegistry.findItem("EnderIO", "itemMaterial"), 1, 5);
-        ItemStack capacitorBasic = new ItemStack(GameRegistry.findItem("EnderIO", "itemBasicCapacitor"), 1, 0);
-        ItemStack capacitorAdvanced = new ItemStack(GameRegistry.findItem("EnderIO", "itemBasicCapacitor"), 1, 1);
+        ItemStack motorBasic = EIOComponent.MOTOR_BASIC.stack();
+        ItemStack motorAdvanced = EIOComponent.MOTOR_ADVANCED.stack();
+        ItemStack machineChassis = ModIntegrations.findExternalStack("EnderIO", "itemMachinePart", 0);
+        ItemStack pulsatingCrystal = ModIntegrations.findExternalStack("EnderIO", "itemMaterial", 5);
+        ItemStack capacitorBasic = ModIntegrations.findExternalStack("EnderIO", "itemBasicCapacitor", 0);
+        ItemStack capacitorAdvanced = ModIntegrations.findExternalStack("EnderIO", "itemBasicCapacitor", 1);
 
-        ItemStack resonatingCrystal = new ItemStack(ModItems.componentEIO, 1, Metadata.RESONATING_CRYSTAL);
-        ItemStack destructiveCrystal = new ItemStack(ModItems.componentEIO, 1, Metadata.DESTRUCTIVE_CRYSTAL);
-        ItemStack earthshakingCrystal = new ItemStack(ModItems.componentEIO, 1, Metadata.EARTHSHAKING_CRYSTAL);
-        ItemStack ingotDarkSoularium = OreHelper.findFirstOre("ingotDarkSoularium");
-        ItemStack nugggetDarkSoularium = OreHelper.findFirstOre("nuggetDarkSoularium");
-        ItemStack ingotDarkSteel = OreHelper.findFirstOre("ingotDarkSteel");
-        ItemStack ingotSoularium = OreHelper.findFirstOre("ingotSoularium");
-        ItemStack nuggetSoularium = OreHelper.findFirstOre("nuggetSoularium");
+        ItemStack resonatingCrystal = EIOComponent.RESONATING_CRYSTAL.stack();
+        ItemStack destructiveCrystal = EIOComponent.DESTRUCTIVE_CRYSTAL.stack();
+        ItemStack earthshakingCrystal = EIOComponent.EARTHSHAKING_CRYSTAL.stack();
+        ItemStack ingotDarkSoularium = ModIntegrations.findFirstOre("ingotDarkSoularium");
+        ItemStack nuggetDarkSoularium = ModIntegrations.findFirstOre("nuggetDarkSoularium");
+        ItemStack ingotDarkSteel = ModIntegrations.findFirstOre("ingotDarkSteel");
+        ItemStack ingotSoularium = ModIntegrations.findFirstOre("ingotSoularium");
+        ItemStack nuggetSoularium = ModIntegrations.findFirstOre("nuggetSoularium");
 
-        // Basic motor
+        // Basic & Advanced motors
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 motorBasic,
@@ -353,8 +323,6 @@ public class ModRecipes {
                 "dustRedstone",
                 'C',
                 capacitorBasic));
-
-        // Advanced motor
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 motorAdvanced,
@@ -372,7 +340,7 @@ public class ModRecipes {
                 'C',
                 capacitorAdvanced));
 
-        // Basic drill
+        // Basic drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.basicDrill,
@@ -387,10 +355,6 @@ public class ModRecipes {
                 capacitorBasic,
                 'M',
                 motorBasic));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.basicDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.basicDrill));
-
-        // Basic chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.basicChainsaw,
@@ -405,10 +369,8 @@ public class ModRecipes {
                 capacitorBasic,
                 'M',
                 motorBasic).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.basicChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.basicChainsaw));
 
-        // Advanced drill
+        // Advanced drill & chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.advancedDrill,
@@ -425,10 +387,6 @@ public class ModRecipes {
                 motorAdvanced,
                 'D',
                 ModItems.basicDrill));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.advancedDrill));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.advancedDrill));
-
-        // Advanced chainsaw
         GameRegistry.addRecipe(
             new ShapedUpgradeRecipe(
                 ModItems.advancedChainsaw,
@@ -445,21 +403,23 @@ public class ModRecipes {
                 motorAdvanced,
                 'S',
                 ModItems.basicChainsaw).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.advancedChainsaw));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.advancedChainsaw));
 
-        // Soularium ingot <-> nuggets
-        ItemHelper.addTwoWayStorageRecipe(ingotSoularium, "ingotSoularium", nuggetSoularium, "nuggetSoularium");
+        // Soularium & Dark Soularium ingot <-> nuggets
+        if (ingotSoularium != null && nuggetSoularium != null) {
+            ItemHelper.addTwoWayStorageRecipe(ingotSoularium, "ingotSoularium", nuggetSoularium, "nuggetSoularium");
+        }
+        if (ingotDarkSoularium != null && nuggetDarkSoularium != null) {
+            ItemHelper.addTwoWayStorageRecipe(
+                ingotDarkSoularium,
+                "ingotDarkSoularium",
+                nuggetDarkSoularium,
+                "nuggetDarkSoularium");
+        }
 
-        // Dark Soularium ingot <-> nuggets
-        ItemHelper.addTwoWayStorageRecipe(
-            ingotDarkSoularium,
-            "ingotDarkSoularium",
-            nugggetDarkSoularium,
-            "nuggetDarkSoularium");
-
-        if (!RFDrills.isSJLoaded) {
-            LogHelper.info("Simply Jetpacks not found! Using replacement recipes for EnderIO...");
+        if (ModIntegrations.needsSJReplacementEIO() && ingotDarkSteel != null
+            && ingotSoularium != null
+            && ingotDarkSoularium != null) {
+            LogHelper.info("Simply Jetpacks' EIO integration not found! Using replacement recipes for EnderIO...");
             EnderIOCompat.addAlloySmelterRecipe(
                 "Dark Soularium",
                 50000,
@@ -486,18 +446,12 @@ public class ModRecipes {
                 ModItems.advancedDrill,
                 'C',
                 ModItems.advancedChainsaw).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.soulCrusher));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.soulCrusher));
 
-        // Resonating Crystal
+        // Crystals
         GameRegistry.addRecipe(
             new ShapedOreRecipe(resonatingCrystal, "nnn", "nGn", "nnn", 'n', "nuggetDarkSoularium", 'G', "gemDiamond"));
-
-        // Destructive Crystal
         EnderIOCompat
             .addSoulBinderRecipe("Destructive Crystal", 100000, 10, "Creeper", resonatingCrystal, destructiveCrystal);
-
-        // Earthshaking Crystal
         EnderIOCompat
             .addSoulBinderRecipe("Earthshaking Crystal", 200000, 15, "Ghast", destructiveCrystal, earthshakingCrystal);
 
@@ -517,22 +471,23 @@ public class ModRecipes {
     }
 
     private static void initRArs() {
-        boolean useSJReplacement = !RFDrills.isRArsLoaded && SimplyJetpacksCompat.integratesTE();
-        if (useSJReplacement) LogHelper
-            .info("Redstone Arsenal not found but Simply Jetpacks and TE are installed! Adding alternative items...");
+        boolean useSJReplacement = ModIntegrations.needsRArsReplacement();
+        if (useSJReplacement) {
+            LogHelper.info(
+                "Redstone Arsenal not found but Simply Jetpacks and TE are installed! Adding alternative items...");
+        }
 
-        ItemStack obsidianRod = useSJReplacement ? new ItemStack(ModItems.replacementRA1, 1, Metadata.OBSIDIAN_ROD)
-            : new ItemStack(GameRegistry.findItem("RedstoneArsenal", "material"), 1, 192);
-        ItemStack fluxRod = useSJReplacement ? new ItemStack(ModItems.replacementRA1, 1, Metadata.FLUX_OBSIDIAN_ROD)
-            : new ItemStack(GameRegistry.findItem("RedstoneArsenal", "material"), 1, 193);
+        ItemStack obsidianRod = useSJReplacement ? RArsReplacement.OBSIDIAN_ROD.stack()
+            : ModIntegrations.findExternalStack("RedstoneArsenal", "material", 192);
+        ItemStack fluxRod = useSJReplacement ? RArsReplacement.FLUX_OBSIDIAN_ROD.stack()
+            : ModIntegrations.findExternalStack("RedstoneArsenal", "material", 193);
         ItemStack fluxArmorPlate = useSJReplacement
-            ? new ItemStack(GameRegistry.findItem("simplyjetpacks", "components"), 1, 68)
-            : new ItemStack(GameRegistry.findItem("RedstoneArsenal", "material"), 1, 128);
+            ? ModIntegrations.findExternalStack("simplyjetpacks", "components", 68)
+            : ModIntegrations.findExternalStack("RedstoneArsenal", "material", 128);
 
-        ItemStack coolantUnit = new ItemStack(GameRegistry.findItem("simplyjetpacks", "components"), 1, 63);
-        ItemStack superConductanceCoil = new ItemStack(ModItems.componentTE, 1, Metadata.SUPERCONDUCTANCE_COIL);
-        ItemStack fluctuatingCoreFrame = new ItemStack(ModItems.componentTE, 1, Metadata.FLUCTUATING_CORE_FRAME);
-        ItemStack fluctuatingCore = new ItemStack(ModItems.componentTE, 1, Metadata.FLUCTUATING_CORE);
+        ItemStack superConductanceCoil = TEComponent.SUPERCONDUCTANCE_COIL.stack();
+        ItemStack fluctuatingCoreFrame = TEComponent.FLUCTUATING_CORE_FRAME.stack();
+        ItemStack fluctuatingCore = TEComponent.FLUCTUATING_CORE.stack();
 
         // Superconductance Coil
         GameRegistry.addRecipe(
@@ -548,7 +503,7 @@ public class ModRecipes {
                 'c',
                 "dustCryotheum").setMirrored(true));
 
-        // Fluctuating Core Frame
+        // Fluctuating Core Frame & fill
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 fluctuatingCoreFrame,
@@ -563,33 +518,35 @@ public class ModRecipes {
                 "gemCrystalFlux",
                 'C',
                 superConductanceCoil));
-
-        // Fluctuatung Core
         ThermalExpansionHelper.addTransposerFill(
             16000,
             fluctuatingCoreFrame,
             fluctuatingCore,
             FluidRegistry.getFluidStack("cryotheum", 8000),
             false);
-        if (RFDrills.isSJLoaded) {
-            GameRegistry.addRecipe(
-                new ShapedOreRecipe(
-                    fluctuatingCore,
-                    "ece",
-                    "FGF",
-                    "eCe",
-                    'e',
-                    "ingotEnderium",
-                    'F',
-                    fluxArmorPlate,
-                    'G',
-                    "gemCrystalFlux",
-                    'C',
-                    superConductanceCoil,
-                    'c',
-                    coolantUnit));
+
+        if (ModIntegrations.isSJLoaded()) {
+            ItemStack coolantUnit = ModIntegrations.findExternalStack("simplyjetpacks", "components", 63);
+            if (coolantUnit != null) {
+                GameRegistry.addRecipe(
+                    new ShapedOreRecipe(
+                        fluctuatingCore,
+                        "ece",
+                        "FGF",
+                        "eCe",
+                        'e',
+                        "ingotEnderium",
+                        'F',
+                        fluxArmorPlate,
+                        'G',
+                        "gemCrystalFlux",
+                        'C',
+                        superConductanceCoil,
+                        'c',
+                        coolantUnit));
+            }
         }
-        if (RFDrills.isRArmLoaded) {
+        if (ModIntegrations.isRArmLoaded()) {
             GameRegistry.addRecipe(
                 new ShapedOreRecipe(
                     fluctuatingCore,
@@ -607,12 +564,9 @@ public class ModRecipes {
         }
 
         if (useSJReplacement) {
-            // Obsidian Rod
             GameRegistry.addRecipe(
                 new ShapedOreRecipe(obsidianRod, "  o", " b ", "o  ", 'o', "dustObsidian", 'b', Items.blaze_powder)
                     .setMirrored(true));
-
-            // Infused Obsidian Rod
             GameRegistry.addRecipe(
                 new ShapedOreRecipe(fluxRod, "  G", " R ", "G  ", 'R', obsidianRod, 'G', "gemCrystalFlux")
                     .setMirrored(true));
@@ -635,7 +589,5 @@ public class ModRecipes {
                 ModItems.resonantChainsaw,
                 'F',
                 fluctuatingCore).setMirrored(true));
-        GameRegistry.addRecipe(new ShapelessMuffleRecipe(ModItems.fluxCrusher));
-        GameRegistry.addRecipe(new ShapelessUnmuffleRecipe(ModItems.fluxCrusher));
     }
 }

@@ -7,7 +7,6 @@ import net.minecraft.nbt.NBTTagByte;
 import net.minecraftforge.common.MinecraftForge;
 
 import cpw.mods.fml.common.FMLCommonHandler;
-import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.SidedProxy;
@@ -15,6 +14,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLInterModComms;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import goldenapple.rfdrills.compat.ModIntegrations;
 import goldenapple.rfdrills.compat.versionchecker.VersionCheckerCompat;
 import goldenapple.rfdrills.compat.waila.WailaCompat;
 import goldenapple.rfdrills.config.ConfigHandler;
@@ -37,29 +37,14 @@ public class RFDrills {
     public static CommonProxy proxy;
     public static CreativeTabs RFDrillsTab;
 
-    public static boolean isTELoaded;
-    public static boolean isEIOLoaded;
-    public static boolean isRArsLoaded;
-    public static boolean isRArmLoaded;
-    public static boolean isSJLoaded;
-    public static boolean isXULoaded;
-    public static boolean isWailaLoaded;
-
     @EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        isTELoaded = Loader.isModLoaded("ThermalExpansion");
-        isEIOLoaded = Loader.isModLoaded("EnderIO");
-        isRArsLoaded = Loader.isModLoaded("RedstoneArsenal");
-        isRArmLoaded = Loader.isModLoaded("RArm");
-        isSJLoaded = Loader.isModLoaded("simplyjetpacks");
-        isXULoaded = Loader.isModLoaded("ExtraUtilities");
-        isWailaLoaded = Loader.isModLoaded("Waila");
-
         FMLCommonHandler.instance()
             .bus()
             .register(new ConfigHandler(event.getSuggestedConfigurationFile()));
+        ModIntegrations.init();
 
-        if ((ConfigHandler.integrateTE && isTELoaded) || (ConfigHandler.integrateEIO && isEIOLoaded)) {
+        if (ModIntegrations.isAnyCoreModActive()) {
             RFDrillsTab = new CreativeTabs(Reference.MOD_ID) {
 
                 @Override
@@ -71,8 +56,7 @@ public class RFDrills {
 
                 @Override
                 public Item getTabIconItem() {
-                    if (ConfigHandler.integrateTE) return ModItems.redstoneDrill;
-                    else return ModItems.basicDrill;
+                    return ModIntegrations.isTEActive() ? ModItems.redstoneDrill : ModItems.basicDrill;
                 }
             };
         }
@@ -83,17 +67,20 @@ public class RFDrills {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
-        if (isWailaLoaded) FMLInterModComms.sendMessage("Waila", "register", WailaCompat.class.getName() + ".init");
+        if (ModIntegrations.isWailaLoaded()) {
+            FMLInterModComms.sendMessage("Waila", "register", WailaCompat.class.getName() + ".init");
+        }
         VersionCheckerCompat.init();
         ModRecipes.init();
 
-        if (ConfigHandler.integrateEIO) MinecraftForge.EVENT_BUS.register(new SoulUpgradeRecipeHandler());
+        if (ModIntegrations.isEIOActive()) {
+            MinecraftForge.EVENT_BUS.register(new SoulUpgradeRecipeHandler());
+        }
         proxy.init();
     }
 
     @EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         proxy.postInit();
-        // OreHelper.dumpAllOres();
     }
 }
